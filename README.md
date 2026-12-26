@@ -45,3 +45,9 @@ python3 -m http.server 8080
 - `style.css` — ダーク UI
 - `app.js` — 機能全体
 - `manifest.webmanifest`, `sw.js`, `icons/` — PWA 用
+
+## tips
+* `event.clipboardData`はユーザがコピーやペーストを行ったときに、ブラウザが自動的に生成するClipboardDataオブジェクトで、通常の`text/plain`以外のMIMEタイプのデータを取得することができる
+* 非同期呼び出しの`await navigator.clipboard.read()`は初回にポップアップで許可を求める必要がある
+  * `text/plain`のみしかコピーやペーストができない
+  * 現在のブラウザの`document`にフォーカスがある必要がある(ちなみにウィンドウ上部のバーのクリックはフォーカスされていない判定である)
