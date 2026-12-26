@@ -2,6 +2,10 @@
 
 クリップボードの MIME タイプを観察・編集・実験する、Vanilla JavaScript 製の小さな PWA(予定) です。
 
+※AIによる作りかけです。
+
+[Clipboard Lab]( https://umaumax.github.io/clipboard-lab/ )
+
 <img width="1122" height="780" alt="image" src="https://github.com/user-attachments/assets/fa01cbc6-7f60-46e7-9bc7-9762ab549e06" />
 
 ## 起動
