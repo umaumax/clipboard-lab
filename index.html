@@ -66,10 +66,18 @@
           <div><p class="eyebrow">CLIPBOARD / EXPERIMENT</p><h1>Playground<span class="accent">.</span></h1>
             <p class="subheading">MIME データを組み立てて、実際のクリップボードで試す。</p></div>
           <div class="heading-actions">
-            <button id="load-current" class="button ghost">クリップボードから読み込む</button>
             <button id="write-clipboard" class="button primary">クリップボードへ書き込む <span>↗</span></button>
           </div>
         </div>
+        <section class="panel paste-panel">
+          <div class="paste-panel-copy">
+            <span class="paste-icon" aria-hidden="true">▣</span>
+            <div><strong>ここにペースト</strong><span>このエリアをクリックしてから ⌘V / Ctrl+V。ユーザー操作による paste イベントから MIME データを取得します。</span></div>
+          </div>
+          <div id="playground-paste" class="playground-paste" contenteditable="true" tabindex="0" role="textbox" aria-label="クリップボードの内容をペーストする領域">
+            <span>クリックしてフォーカス → ペースト</span><small>text/plain · text/html · 独自 MIME など</small>
+          </div>
+        </section>
         <div class="playground-grid">
           <section class="panel editor-panel">
             <div class="panel-title"><span>MIME PAYLOADS</span><button id="add-mime" class="mini-button">＋ 形式を追加</button></div>
@@ -87,6 +95,15 @@
             <div class="tip"><strong>TIP</strong><span>同じ ClipboardItem に text/plain と text/html を含めると、貼り付け先が対応する形式を選択できます。</span></div>
           </section>
         </div>
+        <section class="panel paste-panel">
+          <div class="paste-panel-copy">
+            <span class="paste-icon" aria-hidden="true">▣</span>
+            <div><strong>ここでコピー</strong><span>このエリアをクリックしてから ⌘C / Ctrl+C。ユーザー操作による copy イベントから MIME データを取得します。</span></div>
+          </div>
+          <div id="playground-copy" class="playground-paste" contenteditable="true" tabindex="0" role="textbox" aria-label="クリップボードの内容をコピーする領域">
+            <span>クリックしてフォーカス → コピー</span><small>text/plain · text/html · 独自 MIME など</small>
+          </div>
+        </section>
         <div class="notice subtle-notice">※ ブラウザや OS によって書き込める MIME タイプは異なります。任意の独自形式が必ず他アプリへ渡るわけではありません。</div>
       </section>
 
@@ -112,9 +129,31 @@
           <article class="panel learn-card"><span class="learn-number">01</span><h2>MIME type とは？</h2><p>データの種類や形式を表す識別子です。クリップボードでは、同じ内容を複数の形式で提供し、貼り付け先が適切な形式を選べる場合があります。</p><code>type/subtype</code></article>
           <article class="panel learn-card"><span class="learn-number">02</span><h2>text/plain</h2><p>装飾のないプレーンテキスト。多くのアプリで扱える、最も基本的な形式です。</p><code>text/plain</code></article>
           <article class="panel learn-card"><span class="learn-number">03</span><h2>text/html</h2><p>HTML 形式のテキスト。リッチテキストエディタなどでは、プレーンテキストより優先して使われることがあります。</p><code>text/html</code></article>
-          <article class="panel learn-card"><span class="learn-number">04</span><h2>Clipboard API</h2><p>Async Clipboard API は読み書きを非同期に行います。通常は HTTPS または localhost と、ユーザー操作・権限が必要です。</p><code>navigator.clipboard.read()</code></article>
-          <article class="panel learn-card"><span class="learn-number">05</span><h2>Paste event</h2><p>貼り付けイベントでは ClipboardEvent.clipboardData から、ブラウザが公開する形式やデータを取得できます。</p><code>event.clipboardData.types</code></article>
-          <article class="panel learn-card"><span class="learn-number">06</span><h2>ブラウザの制約</h2><p>OS やアプリが扱うすべてのネイティブ形式を Web ページから参照できるわけではありません。ブラウザが公開した範囲が対象です。</p><code>Feature detection</code></article>
+          <article class="panel learn-card"><span class="learn-number">04</span><h2>Clipboard API</h2><p>Async Clipboard API は読み書きを非同期に行います。通常は HTTPS または localhost と、ユーザー操作・権限が必要です。</p>
+            <code>navigator.clipboard.read()</code>
+
+<pre>
+<code>
+// ボタンをクリックしたときに呼ばれる(初回はポップアップでユーザに許可を求める必要がある)
+// 🔥text/plainしか取得できなかった
+// 🔥JSコード上から呼ぼうとする場合には、documentにフォーカスがある状態で、ユーザがクリックなどの操作を行った直後に呼ぶ必要がある(つまり、ユーザが他のウィンドウを操作しているときは呼べないので、例えば、 >
+// > app.js:xxx Uncaught (in promise) NotAllowedError: Failed to execute 'read' on 'Clipboard': Document is not focused.
+// 次のようにウィンドウ内をクリックしてフォーカスがあたっている状態で呼ばれるようにしないとエラーとなってしまう(ちなみに、上部のウィンドウバーをクリックしてもフォーカスしていないとみなされるので注意)
+/*
+```
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+await sleep(2000);
+readClipboard();
+```
+*/
+</code>
+</pre>
+          </article>
+          <article class="panel learn-card"><span class="learn-number">05</span><h2>Clipboard API</h2><p>Async Clipboard API は読み書きを非同期に行います。通常は HTTPS または localhost と、ユーザー操作・権限が必要です。</p><code>navigator.clipboard.write()</code></article>
+          <article class="panel learn-card"><span class="learn-number">06</span><h2>Paste event</h2><p>貼り付けイベントでは ClipboardEvent.clipboardData から、ブラウザが公開する形式やデータを取得できます。クリップボードの貼り付けイベントからコールバックされ、ユーザが能動的にキーボードで貼り付けするときのみに呼ばれる。Files image/pngなどを取得できる。</p><code>event.clipboardData</code></article>
+          <article class="panel learn-card"><span class="learn-number">07</span><h2>ブラウザの制約</h2><p>OS やアプリが扱うすべてのネイティブ形式を Web ページから参照できるわけではありません。ブラウザが公開した範囲が対象です。</p><code>Feature detection</code></article>
+          <article class="panel learn-card"><span class="learn-number">08</span><h2>古い手法</h2><p>今現在ではブラウザのセキュリティ制限により、ユーザが能動的に貼り付け操作を行った場合以外ではクリップボードの内容を取得できないため、実際には使えない。</p><code>document.execCommand('paste');</code></article>
         </div>
       </section>
     </main>
