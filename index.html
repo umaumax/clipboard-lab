@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="クリップボードの MIME タイプを観察・編集・実験する開発者向けツール">
+  <title>Clipboard Lab</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Clipboard Lab ホーム">
+        <span class="brand-mark">CL</span>
+        <span><strong>CLIPBOARD</strong><small>LAB / MIME EXPLORER</small></span>
+      </a>
+      <div class="top-actions">
+        <span id="secure-status" class="status-pill">環境を確認中…</span>
+        <button id="theme-toggle" class="icon-button" title="テーマ切替" aria-label="テーマ切替">◐</button>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="メインメニュー">
+      <button class="tab active" data-view="inspector">01 <span>Inspector</span></button>
+      <button class="tab" data-view="playground">02 <span>Playground</span></button>
+      <button class="tab" data-view="compare">03 <span>Compare</span></button>
+      <button class="tab" data-view="history">04 <span>History</span></button>
+      <button class="tab" data-view="learn">05 <span>Learn</span></button>
+    </nav>
+
+    <main>
+      <section id="view-inspector" class="view active">
+        <div class="page-heading">
+          <div><p class="eyebrow">CLIPBOARD / INSPECTION</p><h1>Inspector<span class="accent">.</span></h1>
+            <p class="subheading">クリップボードに含まれるデータ形式を観察する。</p></div>
+          <div class="heading-actions">
+            <button id="paste-read" class="button primary">クリップボードを読み込む <span>↗</span></button>
+            <button id="clear-inspector" class="button ghost">クリア</button>
+          </div>
+        </div>
+        <div class="notice"><span class="notice-dot"></span> ページ内で貼り付けるか、読み込みボタンを押してください。ブラウザの権限・対応形式には制限があります。</div>
+        <div class="dropzone" id="dropzone">
+          <div class="drop-icon">⌁</div><strong>ここにファイルをドロップ</strong>
+          <span>または、このページにフォーカスして <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>V</kbd></span>
+        </div>
+        <div id="inspector-empty" class="empty-state"><div class="empty-orbit">◎</div><strong>まだデータがありません</strong><span>テキストや HTML、画像などをコピーして貼り付けてみましょう。</span></div>
+        <div id="inspector-content" class="inspector-layout hidden">
+          <aside class="panel mime-panel">
+            <div class="panel-title"><span>DATA FORMATS</span><span id="mime-count" class="count">0</span></div>
+            <div id="mime-list" class="mime-list"></div>
+          </aside>
+          <section class="panel detail-panel">
+            <div class="panel-title"><span id="selected-mime">FORMAT DETAIL</span><button id="copy-selected" class="mini-button">内容をコピー</button></div>
+            <div id="detail-meta" class="detail-meta"></div>
+            <pre id="detail-content" class="code-preview"></pre>
+            <div id="detail-visual" class="visual-preview"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="view-playground" class="view">
+        <div class="page-heading">
+          <div><p class="eyebrow">CLIPBOARD / EXPERIMENT</p><h1>Playground<span class="accent">.</span></h1>
+            <p class="subheading">MIME データを組み立てて、実際のクリップボードで試す。</p></div>
+          <div class="heading-actions">
+            <button id="load-current" class="button ghost">現在の内容を読み込む</button>
+            <button id="write-clipboard" class="button primary">クリップボードへ書き込む <span>↗</span></button>
+          </div>
+        </div>
+        <div class="playground-grid">
+          <section class="panel editor-panel">
+            <div class="panel-title"><span>MIME PAYLOADS</span><button id="add-mime" class="mini-button">＋ 形式を追加</button></div>
+            <div id="payload-editors" class="payload-editors"></div>
+            <div class="editor-footer"><span id="payload-summary">0 formats</span><button id="add-sample" class="text-button">サンプルを読み込む ↓</button></div>
+          </section>
+          <section class="panel playground-preview">
+            <div class="panel-title"><span>LIVE PREVIEW</span><span class="live-indicator">● LIVE</span></div>
+            <div class="preview-tabs">
+              <button class="preview-tab active" data-preview="rendered">Rendered</button>
+              <button class="preview-tab" data-preview="source">Source</button>
+            </div>
+            <div id="play-preview-rendered" class="rendered-preview"></div>
+            <pre id="play-preview-source" class="code-preview hidden"></pre>
+            <div class="tip"><strong>TIP</strong><span>同じ ClipboardItem に text/plain と text/html を含めると、貼り付け先が対応する形式を選択できます。</span></div>
+          </section>
+        </div>
+        <div class="notice subtle-notice">※ ブラウザや OS によって書き込める MIME タイプは異なります。任意の独自形式が必ず他アプリへ渡るわけではありません。</div>
+      </section>
+
+      <section id="view-compare" class="view">
+        <div class="page-heading"><div><p class="eyebrow">CLIPBOARD / DIFF</p><h1>Compare<span class="accent">.</span></h1><p class="subheading">直近のキャプチャ同士を比較する。</p></div></div>
+        <div class="compare-grid">
+          <section class="panel"><div class="panel-title">CAPTURE A</div><select id="compare-a" class="select"></select><pre id="compare-content-a" class="code-preview compare-code">キャプチャを選択してください</pre></section>
+          <section class="panel"><div class="panel-title">CAPTURE B</div><select id="compare-b" class="select"></select><pre id="compare-content-b" class="code-preview compare-code">キャプチャを選択してください</pre></section>
+        </div>
+        <section class="panel diff-panel"><div class="panel-title">DIFFERENCE</div><div id="compare-result" class="diff-result">比較するキャプチャを2つ選択してください。</div></section>
+      </section>
+
+      <section id="view-history" class="view">
+        <div class="page-heading"><div><p class="eyebrow">CLIPBOARD / ARCHIVE</p><h1>History<span class="accent">.</span></h1><p class="subheading">このセッションで取得したデータ。履歴は初期状態では保存されません。</p></div>
+          <div class="heading-actions"><button id="history-toggle" class="button ghost">履歴保存：OFF</button><button id="clear-history" class="button danger-ghost">履歴を消去</button></div></div>
+        <div class="notice">プライバシー保護のため、履歴の永続保存は明示的に有効化した場合のみ行います。保存先はこのブラウザ内（IndexedDB）です。</div>
+        <div id="history-list" class="history-list"></div>
+      </section>
+
+      <section id="view-learn" class="view">
+        <div class="page-heading"><div><p class="eyebrow">CLIPBOARD / KNOWLEDGE</p><h1>Learn<span class="accent">.</span></h1><p class="subheading">クリップボードを理解するための MIME 基礎知識。</p></div></div>
+        <div class="learn-grid">
+          <article class="panel learn-card"><span class="learn-number">01</span><h2>MIME type とは？</h2><p>データの種類や形式を表す識別子です。クリップボードでは、同じ内容を複数の形式で提供し、貼り付け先が適切な形式を選べる場合があります。</p><code>type/subtype</code></article>
+          <article class="panel learn-card"><span class="learn-number">02</span><h2>text/plain</h2><p>装飾のないプレーンテキスト。多くのアプリで扱える、最も基本的な形式です。</p><code>text/plain</code></article>
+          <article class="panel learn-card"><span class="learn-number">03</span><h2>text/html</h2><p>HTML 形式のテキスト。リッチテキストエディタなどでは、プレーンテキストより優先して使われることがあります。</p><code>text/html</code></article>
+          <article class="panel learn-card"><span class="learn-number">04</span><h2>Clipboard API</h2><p>Async Clipboard API は読み書きを非同期に行います。通常は HTTPS または localhost と、ユーザー操作・権限が必要です。</p><code>navigator.clipboard.read()</code></article>
+          <article class="panel learn-card"><span class="learn-number">05</span><h2>Paste event</h2><p>貼り付けイベントでは ClipboardEvent.clipboardData から、ブラウザが公開する形式やデータを取得できます。</p><code>event.clipboardData.types</code></article>
+          <article class="panel learn-card"><span class="learn-number">06</span><h2>ブラウザの制約</h2><p>OS やアプリが扱うすべてのネイティブ形式を Web ページから参照できるわけではありません。ブラウザが公開した範囲が対象です。</p><code>Feature detection</code></article>
+        </div>
+      </section>
+    </main>
+    <footer><span>CLIPBOARD LAB <b>·</b> BUILT FOR EXPERIMENTS</span><span id="capability-summary">API を確認中…</span></footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

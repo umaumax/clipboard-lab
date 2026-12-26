@@ -1,0 +1,18 @@
+{
+  "name": "Clipboard Lab",
+  "short_name": "Clipboard Lab",
+  "description": "クリップボード MIME inspector and playground",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090d18",
+  "theme_color": "#0b1020",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
