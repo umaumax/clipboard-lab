@@ -27,6 +27,8 @@ function addCapture(items, source) {
   if (state.historyEnabled) saveCapture(capture);
   return capture;
 }
+// クリップボードの貼り付けイベントからキャプチャを作成(ユーザが能動的にキーボードで貼り付けを実施した場合に呼ばれる)
+// Files image/pngなどを取得できる
 function captureFromPaste(event) {
   const data = event.clipboardData;
   if (!data) return;
@@ -39,8 +41,21 @@ function captureFromPaste(event) {
     item.data[type] = file;
     if (!item.types.includes(type)) item.types.push(type);
   }
-  addCapture([item], "paste");
+  addCapture([item], "paste event(event.clipboardData)");
 }
+// ボタンをクリックしたときに呼ばれる(初回はポップアップでユーザに許可を求める必要がある)
+// 🔥text/plainしか取得できなかった
+// 🔥JSコード上から呼ぼうとする場合には、documentにフォーカスがある状態で、ユーザがクリックなどの操作を行った直後に呼ぶ必要がある(つまり、ユーザが他のウィンドウを操作しているときは呼べないので、例えば、定期的にクリップボードを監視するようなことはできない)
+// > app.js:xxx Uncaught (in promise) NotAllowedError: Failed to execute 'read' on 'Clipboard': Document is not focused.
+// 次のようにウィンドウ内をクリックしてフォーカスがあたっている状態で呼ばれるようにしないとエラーとなってしまう(ちなみに、上部のウィンドウバーをクリックしてもフォーカスしていないとみなされるので注意)
+/*
+```
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+await sleep(2000);
+readClipboard();
+```
+*/
 async function readClipboard() {
   if (!navigator.clipboard?.read) throw new Error("このブラウザでは Clipboard.read() が利用できません。ページ上で貼り付けを試してください。");
   const clipboardItems = await navigator.clipboard.read();
@@ -52,7 +67,7 @@ async function readClipboard() {
     }
     items.push(item);
   }
-  addCapture(items, "async-read");
+  addCapture(items, "async-read(await navigator.clipboard.read())");
 }
 function dataText(value) {
   if (value instanceof Blob) return value.text();
@@ -131,17 +146,45 @@ async function writeClipboard() {
   await navigator.clipboard.write([new ClipboardItem(payload)]);
   toast(`${valid.length} 形式をクリップボードへ書き込みました`);
 }
-function loadCurrentToPlayground() {
+async function loadCurrentToPlayground() {
+  // クリック時点のクリップボードを読み取り、Inspector のキャプチャにも追加する。
+  await readClipboard();
+
   const capture = state.captures.find(c => c.id === state.selectedCapture);
-  if (!capture) { toast("先に Inspector でクリップボードを読み込んでください"); return; }
   const item = selectedItem(capture);
-  state.payloads = [];
+  if (!item) throw new Error("クリップボードに読み込めるデータがありません。");
+
+  const payloads = [];
+  const skipped = [];
   for (const type of item.types) {
     const value = item.data[type];
-    if (value instanceof Blob) toast("バイナリデータはテキスト編集欄に取り込めないため、一部形式をスキップします");
-    else state.payloads.push({ type, text: String(value ?? "") });
+    const isText = type.startsWith("text/") || [
+      "application/json", "application/xml", "image/svg+xml"
+    ].includes(type);
+
+    if (value instanceof Blob) {
+      if (isText) payloads.push({ type, text: await value.text() });
+      else skipped.push(type);
+    } else if (typeof value === "string") {
+      // getType に失敗した際のエラーメッセージは編集データに混ぜない。
+      if (value.startsWith("[読み込み不可:")) skipped.push(type);
+      else if (isText || !type.includes("/")) payloads.push({ type, text: value });
+      else skipped.push(type);
+    } else {
+      skipped.push(type);
+    }
   }
-  renderPayloads(); toast("読み込んだデータを編集できます");
+
+  if (!payloads.length) {
+    toast("編集可能なテキスト形式がありません。Inspector で内容を確認できます。");
+    return;
+  }
+
+  state.payloads = payloads;
+  renderPayloads();
+  toast(skipped.length
+    ? `${payloads.length} 形式を読み込みました（${skipped.length} バイナリ形式は編集欄の対象外）`
+    : `${payloads.length} 形式を読み込みました。編集できます`);
 }
 function renderCompare() {
   const options = state.captures.map((c,i) => `<option value="${c.id}">${i+1}. ${new Date(c.timestamp).toLocaleTimeString()} · ${c.source} · ${c.items[0]?.types.length || 0} formats</option>`).join("");
@@ -211,7 +254,7 @@ function setupEvents() {
   $("#copy-selected").addEventListener("click", () => copySelected().catch(e => toast(e.message)));
   $("#add-mime").addEventListener("click", () => { state.payloads.push({ type: "application/x-example", text: "custom payload" }); renderPayloads(); });
   $("#write-clipboard").addEventListener("click", () => writeClipboard().catch(e => toast(e.message)));
-  $("#load-current").addEventListener("click", loadCurrentToPlayground);
+  $("#load-current").addEventListener("click", () => loadCurrentToPlayground().catch(e => toast(e.message)));
   $("#add-sample").addEventListener("click", () => { state.payloads = [{type:"text/plain",text:"Hello from Clipboard Lab!"},{type:"text/html",text:"<h1>Clipboard Lab</h1><p><strong>Rich text</strong> clipboard sample.</p>"},{type:"application/json",text:'{\n  "name": "Clipboard Lab",\n  "mime": ["text/plain", "text/html"],\n  "experiment": true\n}'}]; renderPayloads(); });
   $$(".preview-tab").forEach(t => t.addEventListener("click", () => { state.selectedPreview = t.dataset.preview; $$(".preview-tab").forEach(x=>x.classList.toggle("active",x===t)); $("#play-preview-rendered").classList.toggle("hidden",state.selectedPreview!=="rendered"); $("#play-preview-source").classList.toggle("hidden",state.selectedPreview!=="source"); }));
   $("#compare-a").addEventListener("change", updateCompare); $("#compare-b").addEventListener("change", updateCompare);
@@ -229,3 +272,15 @@ function setupEvents() {
 }
 function init() { setupCapabilities(); setupEvents(); renderPayloads(); renderInspector(); renderHistory(); renderCompare(); if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{}); }
 init();
+
+// 次の古い手法は今現在ではブラウザのセキュリティ制限により、ユーザが能動的に貼り付け操作を行った場合以外ではクリップボードの内容を取得できないため、実際には使えない
+/*
+const textarea = document.createElement('textarea');
+textarea.style.cssText = 'position:fixed;opacity:0';
+document.body.appendChild(textarea);
+textarea.focus();
+document.execCommand('paste');
+const text = textarea.value;
+document.body.removeChild(textarea);
+*/
+// console.log('クリップボードの内容:', text);
