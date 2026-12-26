@@ -27,7 +27,7 @@ python3 -m http.server 8080
 ## 機能
 
 - Inspector: ペーストイベント / Async Clipboard API で形式を確認
-- Playground: MIME データを編集し、複数形式をまとめて書き込み
+- ⭐️Playground: MIME データを編集し、複数形式をまとめて書き込み <= 編集可能でクリップボードへコピーできる
 - Compare: 取得したキャプチャの形式と内容を比較
 - History: セッション内履歴。永続保存は明示的に ON にした場合のみ IndexedDB に保存
 - Learn: MIME と Clipboard API の基礎
@@ -57,3 +57,7 @@ python3 -m http.server 8080
 * 非同期呼び出しの`await navigator.clipboard.read()`は初回にポップアップで許可を求める必要がある
   * `text/plain`のみしかコピーやペーストができない
   * 現在のブラウザの`document`にフォーカスがある必要がある(ちなみにウィンドウ上部のバーのクリックはフォーカスされていない判定である)
+
+## 参考
+- [Clipboard Inspector | Free Online Clipboard Viewer & MIME Type Checker]( https://clipboardinspector.com/ )
+- [Clipboard Format Viewer]( https://tools.simonwillison.net/clipboard-viewer )
